@@ -1,5 +1,4 @@
 #!/bin/bash
-IFS=$'\n\t'
 
 # Installs terminal utilities, i.e., tmux and vim, on supported distributions.
 # Supported: ubuntu, lubuntu, pop, fedora

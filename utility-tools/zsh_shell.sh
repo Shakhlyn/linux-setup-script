@@ -4,8 +4,6 @@
 # Script for Zsh + Oh My Zsh Installer
 # ====================================
 
-IFS=$'\n\t'
-
 
 source ./utils/lib-logger.sh
 source ./utils/utils.sh

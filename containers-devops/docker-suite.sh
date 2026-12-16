@@ -1,7 +1,5 @@
 ##!/bin/bash
 
-IFS=$'\n\t'
-
 # =============================================================================
 # Script to install Docker Engine, Docker CLI, Docker Compose, and related
 # suite components on Ubuntu/Pop!_OS and Fedora

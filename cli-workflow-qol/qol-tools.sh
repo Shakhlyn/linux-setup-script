@@ -1,5 +1,4 @@
 #!/bin/bash
-IFS=$'\n\t'
 
 # =============================================================================
 # Installs command-line quality-of-life tools:

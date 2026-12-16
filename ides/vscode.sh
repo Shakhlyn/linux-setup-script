@@ -1,7 +1,5 @@
 #!/bin/bash
 
-IFS=$'\n\t'
-
 # =========================
 # Script to install Visual Studio Code  (RPM version) on Fedora and Ubuntu
 # =========================
