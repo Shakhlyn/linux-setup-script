@@ -130,7 +130,8 @@ make_default_shell() {
 
   chsh -s "$(command -v zsh)"
 
-  log_success "Default shell changed. Restart terminal.\n"
+  log_success "Default shell changed. Log out and log back in to use it.\n"
+  add_post_install_note "Log out and log back in: zsh becomes your default shell only after a new login."
 }
 
 

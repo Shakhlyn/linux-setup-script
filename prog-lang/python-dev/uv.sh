@@ -61,6 +61,7 @@ configure_uv_shell() {
 export PATH="$HOME/.local/bin:$PATH"
 EOF
         log_success "PATH entry added to ${shell_rc}"
+        add_reload_shell_note
     fi
 
     # Make uv usable for the rest of this run without opening a new shell.

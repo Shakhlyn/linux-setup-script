@@ -117,6 +117,8 @@ main() {
     run_module "PYTHON DEV ENV (uv)" setup_python_dev_env
 
     run_module "DOCKER SUITE" install_docker_suite
+
+    print_post_install_summary
 }
 
 main

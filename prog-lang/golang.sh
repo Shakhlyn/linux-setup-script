@@ -35,6 +35,7 @@ adding_path_if_not_in_rc_file() {
     if ! grep -q 'export PATH=$PATH:/usr/local/go/bin' "$rc_file" 2>/dev/null; then
         log_info "\nAdding Go to the PATH in $rc_file\n"
         echo 'export PATH=$PATH:/usr/local/go/bin' >> "$rc_file"
+        add_reload_shell_note
     else
         log_info "\nPath is already in $rc_file. Skipping re-writing...\n"
         return 0

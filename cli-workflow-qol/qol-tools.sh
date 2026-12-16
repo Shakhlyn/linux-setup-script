@@ -149,6 +149,7 @@ _qol_configure_shell() {
     fi
 
     log_success "Shell configuration updated. Run 'source $rc_file' or restart your terminal.\n"
+    add_reload_shell_note
 }
 
 # ─────────────────────────────────────────────────────────────────────────────

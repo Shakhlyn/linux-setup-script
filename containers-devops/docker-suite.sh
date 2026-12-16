@@ -202,6 +202,7 @@ add_user_to_docker_group() {
 
     log_success "'$USER' added to docker group."
     log_warn "NOTE: You must log out and back in (or run 'newgrp docker') for group changes to take effect.\n"
+    add_post_install_note "Log out and log back in to use docker without sudo (or run 'newgrp docker' in one terminal for now)."
 }
 
 # ─────────────────────────────────────────────────────────────────────────────

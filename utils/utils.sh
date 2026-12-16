@@ -270,3 +270,31 @@ get_shell_rc_file() {
     echo "${shell_config}"
 }
 
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Post-install notes
+# Modules call add_post_install_note when the user has to do something after
+# the installation (log out, reload the shell, ...). installer.sh prints every
+# note once at the end. Duplicate notes are ignored.
+# ─────────────────────────────────────────────────────────────────────────────
+
+[[ -v POST_INSTALL_NOTES ]] || POST_INSTALL_NOTES=()
+
+add_post_install_note() {
+    local note="$1"
+    local existing
+
+    for existing in "${POST_INSTALL_NOTES[@]}"; do
+        [[ "$existing" == "$note" ]] && return 0
+    done
+
+    POST_INSTALL_NOTES+=("$note")
+}
+
+# Shared note for modules that write PATH entries or aliases to the rc file.
+add_reload_shell_note() {
+    local rc_file
+
+    rc_file="$(get_shell_rc_file)" || return 0
+    add_post_install_note "Open a new terminal (or run 'source $rc_file') to load the new PATH entries and aliases."
+}
