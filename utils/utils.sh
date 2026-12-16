@@ -248,11 +248,16 @@ verify_package() {
 # Shell file
 # ─────────────────────────────────────────────────────────────────────────────
 
+# Reads the login shell from the user database instead of $SHELL.
+# $SHELL is fixed when the session starts, so right after 'chsh' (e.g. the
+# ZSH module) it still says bash, while the user database already says zsh.
+
 get_shell_rc_file() {
     local shell_config=""
-    local default_shell
+    local login_shell default_shell
 
-    default_shell=$(basename "$SHELL")
+    login_shell="$(getent passwd "$USER" | cut -d: -f7)"
+    default_shell=$(basename "${login_shell:-${SHELL:-}}")
 
     if [[ "$default_shell" == "zsh" ]]; then
         shell_config="$HOME/.zshrc"
