@@ -6,7 +6,7 @@ IFS=$'\n\t'
 # Installs command-line quality-of-life tools:
 #   btop, tree, ripgrep, fd, bat, fzf, jq, httpie, psql, strace
 # Then adds a few shell aliases and the fzf key bindings to the shell rc file.
-# Supported: ubuntu, lubuntu, pop, fedora
+# Supported: ubuntu (Lubuntu included: it reports ID=ubuntu), pop, fedora
 # =============================================================================
 
 source ./utils/lib-logger.sh
@@ -40,7 +40,7 @@ _qol_bin_name() {
     local cmd="$1"
 
     case "${DISTRO:-}" in
-        ubuntu | lubuntu | pop)
+        ubuntu | pop)
             case "$cmd" in
                 fd)  echo "fdfind" ;;
                 bat) echo "batcat" ;;
@@ -66,7 +66,7 @@ _qol_install_tool() {
     cmd="$(_qol_bin_name "$3")"
 
     case "${DISTRO:-}" in
-        ubuntu | lubuntu | pop)
+        ubuntu | pop)
             if [[ "$apt_pkg" == "-" ]]; then
                 log_warn "$cmd has no apt package. Skipping."
                 return 0
