@@ -4,8 +4,7 @@ IFS=$'\n\t'
 
 # =============================================================================
 # Installs command-line quality-of-life tools:
-#   btop, tree, ripgrep, fd, bat, fzf, jq, httpie, neofetch, redis-cli,
-#   psql, strace, thefuck, lazygit, ctop
+#   btop, tree, ripgrep, fd, bat, fzf, jq, httpie, psql, strace
 # Then adds a few shell aliases and the fzf key bindings to the shell rc file.
 # Supported: ubuntu, lubuntu, pop, fedora
 # =============================================================================
@@ -28,13 +27,8 @@ QOL_TOOLS=(
     "fzf                fzf                fzf"
     "jq                 jq                 jq"
     "httpie             httpie             http"
-    "neofetch           neofetch           neofetch"
-    "redis-tools        redis              redis-cli"
     "postgresql-client  postgresql         psql"
     "strace             strace             strace"
-    "thefuck            thefuck            thefuck"
-    "lazygit            -                  lazygit"
-    "ctop               -                  ctop"
 )
 
 # ─────────────────────────────────────────────────────────────────────────────
