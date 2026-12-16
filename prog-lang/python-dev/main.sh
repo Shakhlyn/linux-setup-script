@@ -1,7 +1,5 @@
 #!/bin/bash
 
-set -uo pipefail
-
 source ./utils/lib-logger.sh
 
 source ./prog-lang/python-dev/uv.sh

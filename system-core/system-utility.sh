@@ -9,8 +9,6 @@ source ./utils/lib-logger.sh
 source ./utils/utils.sh
 
 
-set -uo pipefail
-
 PACKAGES=(make curl wget build-essential ca-certificates software-properties-common)
 
 install_system_utilities() {

@@ -6,8 +6,6 @@
 source ./utils/lib-logger.sh
 source ./utils/utils.sh
 
-set -uo pipefail # Exit immediately if a command fails
-
 
 #============================================================================================
 

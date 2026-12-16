@@ -4,7 +4,6 @@
 # Script for Zsh + Oh My Zsh Installer
 # ====================================
 
-set -uo pipefail
 IFS=$'\n\t'
 
 

@@ -1,5 +1,4 @@
 #!/bin/bash
-set -uo pipefail
 IFS=$'\n\t'
 
 # Installs terminal utilities, i.e., tmux and vim, on supported distributions.
