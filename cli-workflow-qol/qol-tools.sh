@@ -1,175 +1,180 @@
 #!/bin/bash
+set -uo pipefail
+IFS=$'\n\t'
 
-# Should be installed in the later phase; after installing the programming languages(pip is required, which requires python)
-# quality-of-life tools: htop', neofetch', strace', tree', ripgrep', fdk-find', fzf', bat', thefuck'
+# =============================================================================
+# Installs command-line quality-of-life tools:
+#   btop, tree, ripgrep, fd, bat, fzf, jq, httpie, neofetch, redis-cli,
+#   psql, strace, thefuck, lazygit, ctop
+# Then adds a few shell aliases and the fzf key bindings to the shell rc file.
+# Supported: ubuntu, lubuntu, pop, fedora
+# =============================================================================
 
-set -u
+source ./utils/lib-logger.sh
+source ./utils/utils.sh
 
-#LOG_FILE="$HOME/qol-install.log"
+# ─────────────────────────────────────────────────────────────────────────────
+# QOL_TOOLS
+# One entry per tool: "<apt package> <dnf package> <binary name>"
+# Use '-' when a package is not available for that package manager.
+# ─────────────────────────────────────────────────────────────────────────────
 
-# ---------- Colors ----------
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-NC='\033[0m'
-
-# ---------- Logging ----------
-log() {
-    echo -e "${BLUE}[INFO]${NC} $1"
-#    echo "[INFO] $1" >> "$LOG_FILE"
-}
-
-success() {
-    echo -e "${GREEN}[OK]${NC} $1"
-#    echo "[OK] $1" >> "$LOG_FILE"
-}
-
-warn() {
-    echo -e "${YELLOW}[WARN]${NC} $1"
-#    echo "[WARN] $1" >> "$LOG_FILE"
-}
-
-error() {
-    echo -e "${RED}[ERROR]${NC} $1"
-#    echo "[ERROR] $1" >> "$LOG_FILE"
-}
-
-# ---------- Pre-flight ----------
-if [[ "$EUID" -eq 0 ]]; then
-    error "Do NOT run this script as root."
-    exit 1
-fi
-
-log "Starting Quality-of-Life tools installation"
-#log "Log file: $LOG_FILE"
-
-# ---------- Helpers ----------
-command_exists() {
-    command -v "$1" &>/dev/null
-}
-
-apt_install() {
-    local pkg="$1"
-    local cmd="${2:-$1}"
-
-    if command_exists "$cmd"; then
-        warn "$pkg already installed"
-        return
-    fi
-
-    log "Installing $pkg..."
-    if sudo apt install -y "$pkg" >>"$LOG_FILE" 2>&1; then
-        success "$pkg installed"
-    else
-        error "Failed to install $pkg"
-    fi
-}
-
-# ---------- System Update ----------
-log "Updating package lists..."
-if sudo apt update >>"$LOG_FILE" 2>&1; then
-    success "System updated"
-else
-    error "apt update failed"
-fi
-
-# ---------- Core Tools ----------
-apt_install htop
-apt_install tree
-apt_install ripgrep rg
-apt_install fd-find fd
-apt_install bat batcat
-apt_install fzf
-apt_install jq
-apt_install httpie http
-apt_install neofetch
-apt_install redis-tools redis-cli
-apt_install postgresql-client psql
-apt_install strace
-apt_install thefuck fuck
-
-
-TOOLS=(
-    "htop              htop"
-    "tree              tree"
-    "ripgrep           rg"
-    "fd-find           fd"
-    "bat               batcat"
-    "fzf               fzf"
-    "jq                jq"
-    "httpie            http"
-    "neofetch          neofetch"
-    "redis-tools       redis-cli"
-    "postgresql-client psql"
-    "strace            strace"
-    "thefuck           fuck"
+QOL_TOOLS=(
+    "btop               btop               btop"
+    "tree               tree               tree"
+    "ripgrep            ripgrep            rg"
+    "fd-find            fd-find            fd"
+    "bat                bat                bat"
+    "fzf                fzf                fzf"
+    "jq                 jq                 jq"
+    "httpie             httpie             http"
+    "neofetch           neofetch           neofetch"
+    "redis-tools        redis              redis-cli"
+    "postgresql-client  postgresql         psql"
+    "strace             strace             strace"
+    "thefuck            thefuck            thefuck"
+    "lazygit            -                  lazygit"
+    "ctop               -                  ctop"
 )
 
-log "Installing command-line tools..."
-update_apt
+# ─────────────────────────────────────────────────────────────────────────────
+# _qol_bin_name
+# Debian/Ubuntu rename some binaries to avoid clashes with other packages.
+# ─────────────────────────────────────────────────────────────────────────────
 
-for entry in "${TOOLS[@]}"; do
-    read -r pkg cmd <<< "$entry"
-#    It takes the content of the variable $entry, splits it on whitespace (spaces, tabs),
-#    and assigns the resulting words to the variables pkg and cmd.
+_qol_bin_name() {
+    local cmd="$1"
 
-    apt_install "$pkg" "$cmd"
-done
+    case "${DISTRO:-}" in
+        ubuntu | lubuntu | pop)
+            case "$cmd" in
+                fd)  echo "fdfind" ;;
+                bat) echo "batcat" ;;
+                *)   echo "$cmd" ;;
+            esac
+            ;;
+        *)
+            echo "$cmd"
+            ;;
+    esac
+}
 
-log_success "Tool installation complete!"
+# ─────────────────────────────────────────────────────────────────────────────
+# _qol_install_tool <apt package> <dnf package> <binary name>
+# Installs one tool with the package manager of the active distribution.
+# ─────────────────────────────────────────────────────────────────────────────
 
-# ---------- LazyGit ----------
-if command_exists lazygit; then
-    warn "lazygit already installed"
-else
-    log "Installing lazygit..."
-    if sudo apt install -y lazygit >>"$LOG_FILE" 2>&1; then
-        success "lazygit installed"
-    else
-        error "Failed to install lazygit"
+_qol_install_tool() {
+    local apt_pkg="$1"
+    local dnf_pkg="$2"
+    local cmd
+
+    cmd="$(_qol_bin_name "$3")"
+
+    case "${DISTRO:-}" in
+        ubuntu | lubuntu | pop)
+            if [[ "$apt_pkg" == "-" ]]; then
+                log_warn "$cmd has no apt package. Skipping."
+                return 0
+            fi
+            apt_install "$apt_pkg" "$cmd"
+            ;;
+        fedora)
+            if [[ "$dnf_pkg" == "-" ]]; then
+                log_warn "$cmd has no dnf package in the default repositories. Skipping."
+                return 0
+            fi
+            dnf_install "$dnf_pkg" "$cmd"
+            ;;
+        *)
+            log_error "_qol_install_tool: Unsupported distribution '${DISTRO:-unset}'."
+            return 1
+            ;;
+    esac
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# _qol_add_line <rc file> <line>
+# Appends a line to the rc file unless it is already there.
+# ─────────────────────────────────────────────────────────────────────────────
+
+_qol_add_line() {
+    local rc_file="$1"
+    local line="$2"
+
+    grep -qxF "$line" "$rc_file" || echo "$line" >> "$rc_file"
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# _qol_configure_shell
+# Adds aliases and fzf key bindings to the user's shell rc file.
+# ─────────────────────────────────────────────────────────────────────────────
+
+_qol_configure_shell() {
+    local rc_file shell_name bat_cmd fzf_dir
+
+    if ! rc_file="$(get_shell_rc_file)" || [[ -z "$rc_file" ]]; then
+        log_warn "Could not determine the shell rc file. Skipping shell configuration."
+        return 0
     fi
-fi
 
-# ---------- ctop ----------
-if command_exists ctop; then
-    warn "ctop already installed"
-else
-    log "Installing ctop..."
-    if sudo apt install -y ctop >>"$LOG_FILE" 2>&1; then
-        success "ctop installed"
-    else
-        error "Failed to install ctop"
+    if [[ ! -f "$rc_file" ]]; then
+        log_warn "$rc_file not found. Skipping shell configuration."
+        return 0
     fi
-fi
 
-# ---------- Aliases ----------
-log "Configuring shell aliases..."
+    log_info "Configuring shell aliases in $rc_file...\n"
 
-ZSHRC="$HOME/.zshrc"
+    bat_cmd="$(_qol_bin_name bat)"
+    if command -v "$bat_cmd" &>/dev/null && ! grep -q "^alias cat=" "$rc_file"; then
+        _qol_add_line "$rc_file" "alias cat='$bat_cmd'"
+    fi
 
-if [[ -f "$ZSHRC" ]]; then
-    grep -q "alias cat=" "$ZSHRC" || echo "alias cat='batcat'" >> "$ZSHRC"
-    grep -q "alias ll=" "$ZSHRC" || echo "alias ll='ls -alF'" >> "$ZSHRC"
-    success "Aliases added to .zshrc"
-else
-    warn ".zshrc not found, skipping aliases"
-fi
+    if ! grep -q "^alias ll=" "$rc_file"; then
+        _qol_add_line "$rc_file" "alias ll='ls -alF'"
+    fi
 
-# ---------- fzf key bindings ----------
-if command_exists fzf; then
-    log "Enabling fzf key bindings..."
-    /usr/share/doc/fzf/examples/install --key-bindings --completion --no-update-rc >>"$LOG_FILE" 2>&1 || \
-        warn "fzf bindings setup skipped"
-fi
+    if command -v fzf &>/dev/null; then
+        shell_name="$(basename "$rc_file")"
+        shell_name="${shell_name#.}"
+        shell_name="${shell_name%rc}"
 
-# ---------- Summary ----------
-echo
-echo -e "${GREEN}================ INSTALLATION COMPLETE ================${NC}"
-echo "✔ Logs saved to: $LOG_FILE"
-echo "✔ Script is safe to re-run"
-echo
-echo "Restart terminal or run:"
-echo "  source ~/.zshrc"
-echo -e "${GREEN}========================================================${NC}"
+        case "${DISTRO:-}" in
+            fedora) fzf_dir="/usr/share/fzf/shell" ;;
+            *)      fzf_dir="/usr/share/doc/fzf/examples" ;;
+        esac
 
+        _qol_add_line "$rc_file" \
+            "[ -f $fzf_dir/key-bindings.$shell_name ] && source $fzf_dir/key-bindings.$shell_name"
+        log_info "fzf key bindings enabled (Ctrl+R, Ctrl+T, Alt+C)."
+    fi
+
+    log_success "Shell configuration updated. Run 'source $rc_file' or restart your terminal.\n"
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# install_qol_tools
+# Installs every tool in QOL_TOOLS, then configures the shell.
+# A failed tool does not stop the rest; the function returns 1 at the end.
+# ─────────────────────────────────────────────────────────────────────────────
+
+install_qol_tools() {
+    local entry apt_pkg dnf_pkg cmd
+    local failed=()
+
+    log_info "======== Quality-of-Life Tools Installation ========\n"
+
+    for entry in "${QOL_TOOLS[@]}"; do
+        IFS=' ' read -r apt_pkg dnf_pkg cmd <<< "$entry"
+        _qol_install_tool "$apt_pkg" "$dnf_pkg" "$cmd" || failed+=("$cmd")
+    done
+
+    _qol_configure_shell
+
+    if [[ ${#failed[@]} -gt 0 ]]; then
+        log_error "Failed to install: ${failed[*]}"
+        return 1
+    fi
+
+    log_success "Quality-of-Life tools installed successfully.\n"
+}
