@@ -105,7 +105,7 @@ _qol_add_line() {
 # ─────────────────────────────────────────────────────────────────────────────
 
 _qol_configure_shell() {
-    local rc_file shell_name bat_cmd fzf_dir
+    local rc_file shell_name bat_cmd fd_cmd fzf_dir
 
     if ! rc_file="$(get_shell_rc_file)" || [[ -z "$rc_file" ]]; then
         log_warn "Could not determine the shell rc file. Skipping shell configuration."
@@ -122,6 +122,13 @@ _qol_configure_shell() {
     bat_cmd="$(_qol_bin_name bat)"
     if command -v "$bat_cmd" &>/dev/null && ! grep -q "^alias cat=" "$rc_file"; then
         _qol_add_line "$rc_file" "alias cat='$bat_cmd'"
+    fi
+
+    # Debian/Ubuntu install fd as 'fdfind'; alias it back to 'fd'.
+    fd_cmd="$(_qol_bin_name fd)"
+    if [[ "$fd_cmd" != "fd" ]] && command -v "$fd_cmd" &>/dev/null \
+        && ! grep -q "^alias fd=" "$rc_file"; then
+        _qol_add_line "$rc_file" "alias fd='$fd_cmd'"
     fi
 
     if ! grep -q "^alias ll=" "$rc_file"; then
