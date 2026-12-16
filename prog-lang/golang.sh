@@ -27,12 +27,16 @@ download_tarball() {
 }
 
 
-adding_path_if_not_in_zshrc() {
-    if ! grep -q 'export PATH=$PATH:/usr/local/go/bin' ~/.zshrc; then
-        log_info "\nAdding Go to the PATH in ~/.zshrc\n"
-        echo 'export PATH=$PATH:/usr/local/go/bin' >> ~/.zshrc
+adding_path_if_not_in_rc_file() {
+    local rc_file
+
+    rc_file=$(get_shell_rc_file) || return 1
+
+    if ! grep -q 'export PATH=$PATH:/usr/local/go/bin' "$rc_file" 2>/dev/null; then
+        log_info "\nAdding Go to the PATH in $rc_file\n"
+        echo 'export PATH=$PATH:/usr/local/go/bin' >> "$rc_file"
     else
-        log_info "\nPath is already in the .zshrc file. Skipping re-writing...\n"
+        log_info "\nPath is already in $rc_file. Skipping re-writing...\n"
         return 0
     fi
 }
@@ -61,11 +65,11 @@ install_golang() {
     # Extract to /usr/local
     sudo tar -C /usr/local -xzf /tmp/go.tar.gz
 
-    # Add Go to PATH if not already in ~/.zshrc
-    adding_path_if_not_in_zshrc
+    # Add Go to PATH if not already in the shell rc file
+    adding_path_if_not_in_rc_file
 
     # Apply changes
     log_success "Go has been installed successfully!"
 
-    log_info "Open a new terminal or run: source ~/.zshrc"
+    log_info "Open a new terminal or run: source $(get_shell_rc_file)"
 }
