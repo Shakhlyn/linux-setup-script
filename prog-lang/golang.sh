@@ -71,6 +71,4 @@ install_golang() {
 
     # Apply changes
     log_success "Go has been installed successfully!"
-
-    log_info "Open a new terminal or run: source $(get_shell_rc_file)"
 }

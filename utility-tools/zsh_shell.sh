@@ -120,18 +120,37 @@ configure_zshrc() {
 # -----------------------------------------
 # Make Zsh default
 # -----------------------------------------
+# $SHELL only changes after a new login, so the login shell is read from the
+# user database. The logout note is added only while the session still runs
+# the old shell.
 make_default_shell() {
-  log_warn "Changing default shell to zsh...\n"
+  local zsh_path login_shell
 
-  if [[ "$SHELL" == "$(command -v zsh)" ]]; then
-    log_info "Zsh is already the default shell.\n"
-    return
+  zsh_path="$(command -v zsh)"
+  login_shell="$(getent passwd "$USER" | cut -d: -f7)"
+
+  if [[ "${login_shell##*/}" != "zsh" ]]; then
+    log_info "Changing default shell to zsh...\n"
+    if ! chsh -s "$zsh_path"; then
+      log_error "Could not change the default shell to zsh."
+      return 1
+    fi
+    log_success "Default shell changed.\n"
   fi
 
-  chsh -s "$(command -v zsh)"
+  _zsh_relogin_note_if_needed
+}
 
-  log_success "Default shell changed. Log out and log back in to use it.\n"
-  add_post_install_note "Log out and log back in: zsh becomes your default shell only after a new login."
+# The login shell is zsh but this session started before that.
+_zsh_relogin_note_if_needed() {
+  local login_shell
+
+  login_shell="$(getent passwd "$USER" | cut -d: -f7)"
+
+  # Compare names only: /bin/zsh and /usr/bin/zsh are the same shell.
+  if [[ "${login_shell##*/}" == "zsh" && "${SHELL##*/}" != "zsh" ]]; then
+    add_post_install_note "Log out and log back in: zsh becomes your default shell only after a new login."
+  fi
 }
 
 
@@ -142,6 +161,7 @@ make_default_shell() {
 install_zsh_suit() {
   if is_installed "zsh"; then
     log_confirm "ZSH is already installed in your system. Skipping re-installation..."
+    _zsh_relogin_note_if_needed
     return 0
   fi
 
@@ -156,7 +176,4 @@ install_zsh_suit() {
   install_plugins
   configure_zshrc
   make_default_shell
-
-  log_success "All done! Restart your terminal or run"
-  printf '  source ~/.zshrc'
 }

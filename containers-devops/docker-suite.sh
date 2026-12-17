@@ -187,22 +187,31 @@ enable_docker_service() {
 # Now no need to use 'sudo' for every docker command
 # ─────────────────────────────────────────────────────────────────────────────
 
+# 'groups "$USER"' reads the user database; 'id -nG' shows the groups of this
+# session. The logout note is added only while the session lacks the group.
 add_user_to_docker_group() {
-    log_info "Adding '$USER' to the 'docker' group..."
-
-    if groups "$USER" | grep -qw docker; then
+    if id -nG | grep -qw docker; then
         log_confirm "'$USER' is already in the docker group."
         return 0
     fi
 
-    if ! sudo usermod -aG docker "$USER"; then
-        log_error "Failed to add '$USER' to the docker group."
-        return 1
+    if ! groups "$USER" | grep -qw docker; then
+        log_info "Adding '$USER' to the 'docker' group..."
+        if ! sudo usermod -aG docker "$USER"; then
+            log_error "Failed to add '$USER' to the docker group."
+            return 1
+        fi
+        log_success "'$USER' added to docker group.\n"
     fi
 
-    log_success "'$USER' added to docker group."
-    log_warn "NOTE: You must log out and back in (or run 'newgrp docker') for group changes to take effect.\n"
-    add_post_install_note "Log out and log back in to use docker without sudo (or run 'newgrp docker' in one terminal for now)."
+    _docker_relogin_note_if_needed
+}
+
+# The user is in the docker group but this session started before that.
+_docker_relogin_note_if_needed() {
+    if groups "$USER" | grep -qw docker && ! id -nG | grep -qw docker; then
+        add_post_install_note "Log out and log back in to use docker without sudo (or run 'newgrp docker' in one terminal for now)."
+    fi
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -257,6 +266,7 @@ install_docker_suite() {
         log_confirm "Docker is already installed on this system."
         docker --version
         docker compose version || true
+        _docker_relogin_note_if_needed
         return 0
     fi
 
@@ -270,6 +280,5 @@ install_docker_suite() {
     verify_docker            || return 1
 
     log_success "Docker suite installation complete!"
-    log_info "Installed: docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin, docker-compose-plugin"
-    log_info "Run 'newgrp docker' or re-login to use Docker without sudo.\n"
+    log_info "Installed: docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin, docker-compose-plugin\n"
 }
