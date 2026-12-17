@@ -88,13 +88,15 @@ _qol_install_tool() {
 # ─────────────────────────────────────────────────────────────────────────────
 # _qol_add_line <rc file> <line>
 # Appends a line to the rc file unless it is already there.
+# Returns 0 only when it wrote the line, so the caller knows the file changed.
 # ─────────────────────────────────────────────────────────────────────────────
 
 _qol_add_line() {
     local rc_file="$1"
     local line="$2"
 
-    grep -qxF "$line" "$rc_file" || echo "$line" >> "$rc_file"
+    grep -qxF "$line" "$rc_file" && return 1
+    echo "$line" >> "$rc_file"
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -104,6 +106,7 @@ _qol_add_line() {
 
 _qol_configure_shell() {
     local rc_file shell_name bat_cmd fd_cmd fzf_dir
+    local changed=0
 
     if ! rc_file="$(get_shell_rc_file)" || [[ -z "$rc_file" ]]; then
         log_warn "Could not determine the shell rc file. Skipping shell configuration."
@@ -119,18 +122,18 @@ _qol_configure_shell() {
 
     bat_cmd="$(_qol_bin_name bat)"
     if command -v "$bat_cmd" &>/dev/null && ! grep -q "^alias cat=" "$rc_file"; then
-        _qol_add_line "$rc_file" "alias cat='$bat_cmd'"
+        _qol_add_line "$rc_file" "alias cat='$bat_cmd'" && changed=1
     fi
 
     # Debian/Ubuntu install fd as 'fdfind'; alias it back to 'fd'.
     fd_cmd="$(_qol_bin_name fd)"
     if [[ "$fd_cmd" != "fd" ]] && command -v "$fd_cmd" &>/dev/null \
         && ! grep -q "^alias fd=" "$rc_file"; then
-        _qol_add_line "$rc_file" "alias fd='$fd_cmd'"
+        _qol_add_line "$rc_file" "alias fd='$fd_cmd'" && changed=1
     fi
 
     if ! grep -q "^alias ll=" "$rc_file"; then
-        _qol_add_line "$rc_file" "alias ll='ls -alF'"
+        _qol_add_line "$rc_file" "alias ll='ls -alF'" && changed=1
     fi
 
     if command -v fzf &>/dev/null; then
@@ -144,8 +147,14 @@ _qol_configure_shell() {
         esac
 
         _qol_add_line "$rc_file" \
-            "[ -f $fzf_dir/key-bindings.$shell_name ] && source $fzf_dir/key-bindings.$shell_name"
+            "[ -f $fzf_dir/key-bindings.$shell_name ] && source $fzf_dir/key-bindings.$shell_name" \
+            && changed=1
         log_info "fzf key bindings enabled (Ctrl+R, Ctrl+T, Alt+C)."
+    fi
+
+    if [[ $changed -eq 0 ]]; then
+        log_confirm "Shell configuration is already up to date. Nothing to reload.\n"
+        return 0
     fi
 
     log_success "Shell configuration updated. Run 'source $rc_file' or restart your terminal.\n"
