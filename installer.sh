@@ -44,6 +44,7 @@ source ./prog-lang/python-dev/main.sh
 source ./utility-tools/zsh_shell.sh
 
 source ./cli-workflow-qol/qol-tools.sh
+source ./cli-workflow-qol/terminal-emulators.sh
 
 source ./containers-devops/docker-suite.sh
 
@@ -99,6 +100,8 @@ main() {
     run_module "Vim & tmux" install_terminal_tools
 
     run_module "QOL TOOLS" install_qol_tools
+
+    run_module "TERMINAL EMULATORS" install_terminal_emulators
 
     run_module "POSTGRESQL" install_postgresql_suit
 
