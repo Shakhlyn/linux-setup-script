@@ -190,6 +190,7 @@ temp/
 .agents/
 .codex/
 AGENTS.md
+CLAUDE.md
 
 # Security and Credentials
 # ------------------------
